@@ -3,24 +3,15 @@ from pathlib import Path
 import numpy as np
 from safetensors.numpy import load_file, save_file
 
-stats_path = Path("norm_stats.safetensors")
+STATS_PATH = Path("norm_stats.safetensors")
 
 
-def normalisation(X: np.ndarray, path: str | Path = Path("norm_stats.safetensors")) -> np.ndarray:
-    if Path(path).exists():
-        mean, std = load_normalisation(path)
-    else:
-        mean, std = fit_normalisation(X)
-        save_normalisation(mean, std, path)
-    return transform(X, mean, std)
-
-
-def load_normalisation(path: str | Path) -> tuple[np.ndarray, np.ndarray]:
+def load_normalisation(path: str | Path = STATS_PATH) -> tuple[np.ndarray, np.ndarray]:
     stats = load_file(path)
     return stats["mean"], stats["std"]
 
 
-def save_normalisation(mean: np.ndarray, std: np.ndarray, path: str | Path) -> None:
+def save_normalisation(mean: np.ndarray, std: np.ndarray, path: str | Path = STATS_PATH) -> None:
     save_file({"mean": mean, "std": std}, path)
     # how to print / log using environement variable for ex:DEBUG ?
     # print(f"> saving normalisation stats '{path}' to disk...")

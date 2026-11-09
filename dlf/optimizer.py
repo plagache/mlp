@@ -12,12 +12,12 @@ class Optimizer:
 
 
 class GD(Optimizer):
-    def __init__(self, parameters: list[Tensor], learning_rate: float, weight_decay=0.0):
+    def __init__(self, parameters: list[Tensor], learning_rate: float, weight_decay=0.0) -> None:
         self.params = parameters
         self.lr = learning_rate
         self.weight_decay = weight_decay
 
-    def step(self):
+    def step(self) -> None:
         for param in self.params:
             if param.grad is not None:
                 if param.grad.shape != param.data.shape:
@@ -26,6 +26,6 @@ class GD(Optimizer):
                 # this was base, adding momentum to prevent exploding gradient
                 param.data -= self.lr * (param.grad + self.weight_decay * param.data)
 
-    def zero_grad(self):
+    def zero_grad(self) -> None:
         for param in self.params:
             param.grad = None

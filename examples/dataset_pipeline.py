@@ -2,7 +2,6 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
-from normalisation import normalisation
 
 # maybe dataset.py -> data_pipeline.py
 # create_data(): test if data exist / load_csv / cleanup data / call split_data -> return path to created data
@@ -51,7 +50,6 @@ def split_data(percent=0.8, shuffle=True, seed=None) -> tuple[str | Path, str | 
     # Write
     train.write_csv(train_path, include_header=False)
     valid.write_csv(valid_path, include_header=False)
-    print(seed)
 
     return train_path, valid_path
 
@@ -65,7 +63,7 @@ def decoder(predictions) -> np.ndarray:
     return classes
 
 
-def encoder(column):
+def encoder(column) -> np.ndarray:
     """
     should take a dataframe ? not sure
     but we can type the return
@@ -90,14 +88,10 @@ def load_csv(path: str | Path) -> pl.DataFrame:
 
 def load_dataset(path: str | Path) -> tuple[np.ndarray, np.ndarray]:
     dataframe = load_csv(path)
-
     # should be a const
     Y = encoder(dataframe["column_2"])
-
     X = dataframe.select(dataframe.columns[2:]).to_numpy()
-    X_norm = normalisation(X)
-
-    return X_norm, Y
+    return X, Y
 
 
 if __name__ == "__main__":

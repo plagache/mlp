@@ -1,11 +1,13 @@
+from pathlib import Path
+
+from aim import Run
 from dataset_pipeline import compute_accuracy, load_dataset, split_data
 from model_mlp import Network, get_parameters, get_state_dict, load_json, log_loss, save_model
+from normalisation import fit_normalisation, save_normalisation, transform, STATS_PATH
 from plot import plot_series
 
 from dlf.optimizer import GD, Optimizer
 from dlf.tensor import Tensor
-
-from aim import Run
 
 
 def evaluate(model: Network, X: Tensor, Y: Tensor) -> tuple[float, float]:
@@ -15,7 +17,7 @@ def evaluate(model: Network, X: Tensor, Y: Tensor) -> tuple[float, float]:
     return loss.data.item(), accuracy
 
 
-def train(model: Network, optimizer: Optimizer, X: Tensor, Y: Tensor, batch_size: int):
+def train(model: Network, optimizer: Optimizer, X: Tensor, Y: Tensor, batch_size: int) -> None:
     for element in range(0, len(X.data), batch_size):
         X_batch = X[element : element + batch_size]
         Y_batch = Y[element : element + batch_size]
@@ -26,7 +28,7 @@ def train(model: Network, optimizer: Optimizer, X: Tensor, Y: Tensor, batch_size
         optimizer.step()
 
 
-def fit(model, optimizer, data, epochs, batch_size):
+def fit(model: Network, optimizer: Optimizer, data: dict, epochs: int, batch_size: int, run: Run | None = None) -> dict:
     """
     what are good methods to fit ?
     i think this is where we should implement early stopping
@@ -46,10 +48,11 @@ def fit(model, optimizer, data, epochs, batch_size):
         metrics["validation_accuracy"].append(validation_accuracy)
 
         print(f"Epoch {epoch + 1}/{epochs} | train loss: {train_loss:.4f} | validation loss: {validation_loss:.4f} | train acc = {train_accuracy:.2f}% | validation acc = {validation_accuracy:.2f}%")
-        run.track(train_loss, name="train_loss")
-        run.track(train_accuracy, name="train_accuracy")
-        run.track(validation_loss, name="validation_loss")
-        run.track(validation_accuracy, name="validation_accuracy")
+        if run:
+            run.track(train_loss, name="train_loss")
+            run.track(train_accuracy, name="train_accuracy")
+            run.track(validation_loss, name="validation_loss")
+            run.track(validation_accuracy, name="validation_accuracy")
     return metrics
 
 
@@ -79,6 +82,12 @@ if __name__ == "__main__":
     X_validation, Y_validation = load_dataset(valid_path)
     print(f"X {train_path} shape: {X_train.shape}, {Y_train.shape}")
 
+    # Normalisation
+    mean, std = fit_normalisation(X_train)
+    X_train = transform(X_train, mean, std)
+    X_validation = transform(X_validation, mean, std)
+    save_normalisation(mean, std, STATS_PATH)
+
     data = {"train": (Tensor(X_train), Tensor(Y_train)), "validation": (Tensor(X_validation), Tensor(Y_validation))}
 
     model = Network(layers_sizes, X_train.shape[1])
@@ -88,7 +97,7 @@ if __name__ == "__main__":
 
     optimizer = GD(get_parameters(model), learning_rate, weight_decay=weight_decay)
 
-    metrics = fit(model, optimizer, data, epochs, batch_size)
+    metrics = fit(model, optimizer, data, epochs, batch_size, run)
 
     plot_series([("train", metrics["train_accuracy"]), ("validation", metrics["validation_accuracy"])], "Accuracy")
     plot_series([("train", metrics["train_loss"]), ("validation", metrics["validation_loss"])], "Loss")

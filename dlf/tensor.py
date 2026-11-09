@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from enum import IntEnum, auto
 
 import numpy as np
@@ -36,7 +38,7 @@ backward_operations = {
 # this is highly inefficient
 # a real deep learning framework is able to store the result and optimize its usage
 # also separating Tensor operations from mathematical operations
-def _softmax(x):
+def _softmax(x) -> Tensor:
     """
     This function turns `raw guesses` into a clear probability distribution.
 
@@ -64,7 +66,7 @@ class Tensor:
 
     # a classmethod takes the class has its first input instead self
     @classmethod
-    def _ensure_tensor(cls, x):
+    def _ensure_tensor(cls, x) -> Tensor:
         return x if isinstance(x, cls) else cls(x)
 
     @classmethod
@@ -103,80 +105,80 @@ class Tensor:
                 else:
                     parent.grad += gradient
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"<{self.data.shape}, {self.data}>"
 
-    def __neg__(self):
-        return self * -1
+    def __neg__(self) -> Tensor:
+        return self * Tensor(-1)
 
-    def __getitem__(self, key):
+    def __getitem__(self, key) -> Tensor:
         result = Tensor(self.data[key])
         return result
 
-    def __add__(self, x):
+    def __add__(self, x: Tensor) -> Tensor:
         return self.ADD(x)
 
-    def ADD(self, x):
+    def ADD(self, x: Tensor) -> Tensor:
         x = self._ensure_tensor(x)
         result = Tensor(self.data + x.data)
         result.context = (Operations.ADD, self, x)
         return result
 
-    def __radd__(self, x):
+    def __radd__(self, x: Tensor) -> Tensor:
         return self.ADD(x)
 
-    def __sub__(self, x):
+    def __sub__(self, x: Tensor) -> Tensor:
         return self.SUB(x)
 
-    def SUB(self, x):
+    def SUB(self, x: Tensor) -> Tensor:
         x = self._ensure_tensor(x)
         result = Tensor(self.data - x.data)
         result.context = (Operations.SUB, self, x)
         return result
 
-    def __rsub__(self, x):
+    def __rsub__(self, x: Tensor) -> Tensor:
         x = self._ensure_tensor(x)
         return x.SUB(self)
 
-    def SUM(self):
+    def SUM(self) -> Tensor:
         result = Tensor(np.sum(self.data))
         result.context = (Operations.SUM, self)
         return result
 
-    def __mul__(self, x):
+    def __mul__(self, x: Tensor) -> Tensor:
         return self.MUL(x)
 
-    def MUL(self, x):
+    def MUL(self, x: Tensor) -> Tensor:
         x = self._ensure_tensor(x)
         result = Tensor(self.data * x.data)
         result.context = (Operations.MUL, self, x)
         return result
 
-    def __rmul__(self, x):
+    def __rmul__(self, x: Tensor) -> Tensor:
         return self.MUL(x)
 
-    def __truediv__(self, x):
+    def __truediv__(self, x: Tensor) -> Tensor:
         return self.DIV(x)
 
-    def DIV(self, x):
+    def DIV(self, x: Tensor) -> Tensor:
         x = self._ensure_tensor(x)
         result = Tensor(self.data / x.data)
         result.context = (Operations.DIV, self, x)
         return result
 
-    def __rtruediv__(self, x):
+    def __rtruediv__(self, x: Tensor) -> Tensor:
         x = self._ensure_tensor(x)
         return x.DIV(self)
 
-    def __matmul__(self, x):
+    def __matmul__(self, x: Tensor) -> Tensor:
         return self.DOT(x)
 
-    def MEAN(self):
+    def MEAN(self) -> Tensor:
         N = self.data.size
         fraction = Tensor([1 / N])
         return self.SUM().MUL(fraction)
 
-    def DOT(self, x):
+    def DOT(self, x: Tensor) -> Tensor:
         """
         Matrix multiplication.
 
@@ -189,7 +191,7 @@ class Tensor:
         result.context = (Operations.DOT, self, x)
         return result
 
-    def RELU(self):
+    def RELU(self) -> Tensor:
         """
         Activation function that silences negative values and keeps the positive ones.
         Mimicking a neuron, activating (firing) or not.
@@ -199,20 +201,20 @@ class Tensor:
         result.context = (Operations.RELU, self)
         return result
 
-    def log(self):
+    def log(self) -> Tensor:
         return self.LOG()
 
-    def LOG(self):
+    def LOG(self) -> Tensor:
         result = Tensor(np.log(self.data))
         result.context = (Operations.LOG, self)
         return result
 
-    def EXP(self):
+    def EXP(self) -> Tensor:
         result = Tensor(np.exp(self.data))
         result.context = (Operations.EXP, self)
         return result
 
-    def SOFTMAX(self):
+    def SOFTMAX(self) -> Tensor:
         """
         Computes the softmax activation function along the last axis.
         Returns a Tensor of the same shape as the input.
@@ -227,7 +229,7 @@ class Tensor:
     # Or we would have to implement a Transpose Backward, that return the Transpose of the gradient
     # With @property we can then use y = x.T and it will call this method
     @property
-    def T(self):
+    def T(self) -> Tensor:
         result = type(self)(self.data.T)
         result.context = (Operations.T, self)
         return result

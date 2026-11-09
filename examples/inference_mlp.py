@@ -3,15 +3,19 @@ from pathlib import Path
 from dataset_pipeline import compute_accuracy, split_data, load_dataset
 from model_mlp import Network, load_json, load_model
 from train_mlp import evaluate
+from normalisation import load_normalisation, transform, STATS_PATH
 
 from dlf.tensor import Tensor
 
 if __name__ == "__main__":
+    assert Path("mlp.safetensors").exists(), f"mlp.safetensors not found, run `uv run python examples/train_mlp.py` to generate it"
+    assert STATS_PATH.exists(), f"{STATS_PATH} not found, run `uv run python examples/train_mlp.py` to generate it"
+    assert Path("config.json").exists(), "config.json not found, you have to create it"
+
     train_path, valid_path = split_data()
     X_validation, Y_validation = load_dataset(valid_path)
-
-    assert Path("mlp.safetensors").exists(), "mlp.safetensors not found, run `uv run python examples/train_mlp.py` to generate it"
-    assert Path("config.json").exists(), "config.json not found, you have to create it"
+    mean, std = load_normalisation(STATS_PATH)
+    X_validation = transform(X_validation, mean, std)
 
     # Reconstruct the model arch
     config = load_json("config.json")
