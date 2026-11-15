@@ -3,7 +3,7 @@ from pathlib import Path
 from aim import Run
 from dataset_pipeline import compute_accuracy, load_dataset, split_data
 from model_mlp import Network, get_parameters, get_state_dict, load_json, log_loss, save_model
-from normalisation import fit_normalisation, save_normalisation, transform, STATS_PATH
+from normalisation import STATS_PATH, fit_normalisation, save_normalisation, transform
 from plot import plot_series
 
 from dlf.optimizer import GD, Optimizer
@@ -61,9 +61,6 @@ if __name__ == "__main__":
 
     config = load_json("config.json")
 
-    run = Run()
-    run["hparams"] = config
-
     # Architecture
     layers_sizes = config["layers"]
     seed = config["seed"]
@@ -88,16 +85,20 @@ if __name__ == "__main__":
     X_validation = transform(X_validation, mean, std)
     save_normalisation(mean, std, STATS_PATH)
 
-    data = {"train": (Tensor(X_train), Tensor(Y_train)), "validation": (Tensor(X_validation), Tensor(Y_validation))}
+    for lr in learning_rate:
+        run = Run()
+        run.name = f"lr={lr}"
+        run["hparams"] = config
+        data = {"train": (Tensor(X_train), Tensor(Y_train)), "validation": (Tensor(X_validation), Tensor(Y_validation))}
 
-    model = Network(layers_sizes, X_train.shape[1])
+        model = Network(layers_sizes, X_train.shape[1])
 
-    params = get_parameters(model)
-    print(f"Optimizer is tracking {len(params)} parameters from {layers_sizes=}")
+        params = get_parameters(model)
+        print(f"Optimizer is tracking {len(params)} parameters from {layers_sizes=}")
 
-    optimizer = GD(get_parameters(model), learning_rate, weight_decay=weight_decay)
+        optimizer = GD(get_parameters(model), lr, weight_decay=weight_decay)
 
-    metrics = fit(model, optimizer, data, epochs, batch_size, run)
+        metrics = fit(model, optimizer, data, epochs, batch_size, run)
 
     plot_series([("train", metrics["train_accuracy"]), ("validation", metrics["validation_accuracy"])], "Accuracy")
     plot_series([("train", metrics["train_loss"]), ("validation", metrics["validation_loss"])], "Loss")
