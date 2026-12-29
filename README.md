@@ -53,6 +53,7 @@ uv run pytest
 
 ## ToDo
 
+what test can we imagine for the deep learning lib, the log of 0, and other boundaries
 
 - [ ] Explain contrastive method in log_loss maybe renamed to BCE / penalise wrong answer, reward good one
 - [ ] Optimizer base class / proper GD / Proper SGD
